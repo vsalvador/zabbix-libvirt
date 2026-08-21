@@ -274,8 +274,13 @@ function _param {
         ;;
 
         guest.uptime)
-            PROCID=$( $VIRSH qemu-agent-command --pretty $ZABBIX_DOMAIN '{"execute":"guest-exec", "arguments":{"path":"cat", "arg":["/proc/uptime"], "capture-output":true}}' | jq -r '.return.pid')
-            $VIRSH qemu-agent-command --pretty $ZABBIX_DOMAIN '{"execute":"guest-exec-status", "arguments":{"pid":'$PROCID'}}' | jq -r '.return."out-data"' | base64 -d | awk '{ print $1 }'
+            IS_WINDOWS=$( $VIRSH qemu-agent-command $ZABBIX_GUEST '{"execute":"guest-get-osinfo"}' | grep -ci windows )
+            if [ $IS_WINDOWS -eq 0 ]; then
+                PROCID=$( $VIRSH qemu-agent-command --pretty $ZABBIX_GUEST '{"execute":"guest-exec", "arguments":{"path":"cat", "arg":["/proc/uptime"], "capture-output":true}}' | jq -r '.return.pid')
+                $VIRSH qemu-agent-command --pretty $ZABBIX_GUEST '{"execute":"guest-exec-status", "arguments":{"pid":'$PROCID'}}' | jq -r '.return."out-data"' | base64 -d | awk '{ print $1 }'
+            else
+                echo "99999999"
+            fi
         ;;
 
         uptime)
