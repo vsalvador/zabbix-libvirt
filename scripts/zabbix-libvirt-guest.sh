@@ -92,16 +92,18 @@ function _param {
             $VIRSH -q guestinfo --filesystem $ZABBIX_DOMAIN > $vTmpResult
 
             FSCOUNT=$( cat $vTmpResult | grep "fs.count" | awk -F: '{ print $2 }')
-            jbody=""
-            sep=""
-            for FSNUM in `seq 0 $(( $FSCOUNT - 1 ))`; do
-                FSNAME=$(cat $vTmpResult | grep "fs.${FSNUM}.mountpoint" | $AWK -F': ' '{ print $2 }')
-                FSPART=$(cat $vTmpResult | grep "fs.${FSNUM}.name"       | $AWK -F': ' '{ print $2 }')
-                FSTYPE=$(cat $vTmpResult | grep "fs.${FSNUM}.fstype"     | $AWK -F': ' '{ print $2 }')
-
-                jbody+="$sep"'{"{#FSNUM}":"'"${FSNUM}"'","{#FSNAME}":"'"${FSNAME}"'","{#FSPART}":"'"${FSPART}"'","{#FSTYPE}":"'"${FSTYPE}"'"}'
-                sep=", "
-            done
+            if [[ $FSCOUNT =~ ^[+-]?[0-9]+([.][0-9]+)?$ ]]; then
+              jbody=""
+              sep=""
+              for FSNUM in `seq 0 $(( $FSCOUNT - 1 ))`; do
+                  FSNAME=$(cat $vTmpResult | grep "fs.${FSNUM}.mountpoint" | $AWK -F': ' '{ print $2 }')
+                  FSPART=$(cat $vTmpResult | grep "fs.${FSNUM}.name"       | $AWK -F': ' '{ print $2 }')
+                  FSTYPE=$(cat $vTmpResult | grep "fs.${FSNUM}.fstype"     | $AWK -F': ' '{ print $2 }')
+  
+                  jbody+="$sep"'{"{#FSNUM}":"'"${FSNUM}"'","{#FSNAME}":"'"${FSNAME}"'","{#FSPART}":"'"${FSPART}"'","{#FSTYPE}":"'"${FSTYPE}"'"}'
+                  sep=", "
+              done
+            fi
 
             rm -f $vTmpResult
             echo "[ $jbody ]"
